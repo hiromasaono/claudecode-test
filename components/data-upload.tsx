@@ -12,6 +12,62 @@ interface DataUploadProps {
   onDataUploaded: () => void;
 }
 
+interface FileUploadSectionProps {
+  label: string;
+  description: string;
+  inputId: string;
+  file: File | undefined;
+  onFileChange: (file: File | null) => void;
+  required?: boolean;
+}
+
+function FileUploadSection({
+  label,
+  description,
+  inputId,
+  file,
+  onFileChange,
+  required = false
+}: FileUploadSectionProps) {
+  return (
+    <div className="space-y-2">
+      <label className="text-sm font-medium">
+        {label} {required ? "" : "(Optional)"}
+      </label>
+      <div className="border-2 border-dashed rounded-lg p-6 hover:border-primary/50 transition-colors">
+        <div className="flex flex-col items-center justify-center gap-2">
+          {file ? (
+            <>
+              <CheckCircle2 className="h-8 w-8 text-green-500" />
+              <p className="text-sm font-medium">{file.name}</p>
+            </>
+          ) : (
+            <>
+              <Upload className="h-8 w-8 text-muted-foreground" />
+              <p className="text-sm text-muted-foreground">{description}</p>
+            </>
+          )}
+          <input
+            type="file"
+            accept=".csv,.tsv,.txt"
+            onChange={(e) => onFileChange(e.target.files?.[0] || null)}
+            className="hidden"
+            id={inputId}
+          />
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => document.getElementById(inputId)?.click()}
+          >
+            <FileText className="h-4 w-4 mr-2" />
+            Select File
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function DataUpload({ onDataUploaded }: DataUploadProps) {
   const [files, setFiles] = useState<{
     counts?: File;
@@ -131,116 +187,29 @@ export default function DataUpload({ onDataUploaded }: DataUploadProps) {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          {/* Count Matrix Upload */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Count Matrix (Optional)</label>
-            <div className="border-2 border-dashed rounded-lg p-6 hover:border-primary/50 transition-colors">
-              <div className="flex flex-col items-center justify-center gap-2">
-                {files.counts ? (
-                  <>
-                    <CheckCircle2 className="h-8 w-8 text-green-500" />
-                    <p className="text-sm font-medium">{files.counts.name}</p>
-                  </>
-                ) : (
-                  <>
-                    <Upload className="h-8 w-8 text-muted-foreground" />
-                    <p className="text-sm text-muted-foreground">
-                      Upload count matrix (CSV/TSV)
-                    </p>
-                  </>
-                )}
-                <input
-                  type="file"
-                  accept=".csv,.tsv,.txt"
-                  onChange={(e) => handleFileChange("counts", e.target.files?.[0] || null)}
-                  className="hidden"
-                  id="counts-upload"
-                />
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => document.getElementById("counts-upload")?.click()}
-                >
-                  <FileText className="h-4 w-4 mr-2" />
-                  Select File
-                </Button>
-              </div>
-            </div>
-          </div>
+          <FileUploadSection
+            label="Count Matrix"
+            description="Upload count matrix (CSV/TSV)"
+            inputId="counts-upload"
+            file={files.counts}
+            onFileChange={(file) => handleFileChange("counts", file)}
+          />
 
-          {/* Metadata Upload */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Sample Metadata (Optional)</label>
-            <div className="border-2 border-dashed rounded-lg p-6 hover:border-primary/50 transition-colors">
-              <div className="flex flex-col items-center justify-center gap-2">
-                {files.metadata ? (
-                  <>
-                    <CheckCircle2 className="h-8 w-8 text-green-500" />
-                    <p className="text-sm font-medium">{files.metadata.name}</p>
-                  </>
-                ) : (
-                  <>
-                    <Upload className="h-8 w-8 text-muted-foreground" />
-                    <p className="text-sm text-muted-foreground">
-                      Upload sample metadata (CSV/TSV)
-                    </p>
-                  </>
-                )}
-                <input
-                  type="file"
-                  accept=".csv,.tsv,.txt"
-                  onChange={(e) => handleFileChange("metadata", e.target.files?.[0] || null)}
-                  className="hidden"
-                  id="metadata-upload"
-                />
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => document.getElementById("metadata-upload")?.click()}
-                >
-                  <FileText className="h-4 w-4 mr-2" />
-                  Select File
-                </Button>
-              </div>
-            </div>
-          </div>
+          <FileUploadSection
+            label="Sample Metadata"
+            description="Upload sample metadata (CSV/TSV)"
+            inputId="metadata-upload"
+            file={files.metadata}
+            onFileChange={(file) => handleFileChange("metadata", file)}
+          />
 
-          {/* DEG Results Upload */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium">DEG Analysis Results (DESeq2/edgeR)</label>
-            <div className="border-2 border-dashed rounded-lg p-6 hover:border-primary/50 transition-colors">
-              <div className="flex flex-col items-center justify-center gap-2">
-                {files.deg ? (
-                  <>
-                    <CheckCircle2 className="h-8 w-8 text-green-500" />
-                    <p className="text-sm font-medium">{files.deg.name}</p>
-                  </>
-                ) : (
-                  <>
-                    <Upload className="h-8 w-8 text-muted-foreground" />
-                    <p className="text-sm text-muted-foreground">
-                      Upload DEG analysis results (CSV/TSV)
-                    </p>
-                  </>
-                )}
-                <input
-                  type="file"
-                  accept=".csv,.tsv,.txt"
-                  onChange={(e) => handleFileChange("deg", e.target.files?.[0] || null)}
-                  className="hidden"
-                  id="deg-upload"
-                />
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => document.getElementById("deg-upload")?.click()}
-                >
-                  <FileText className="h-4 w-4 mr-2" />
-                  Select File
-                </Button>
-              </div>
-            </div>
-          </div>
+          <FileUploadSection
+            label="DEG Analysis Results (DESeq2/edgeR)"
+            description="Upload DEG analysis results (CSV/TSV)"
+            inputId="deg-upload"
+            file={files.deg}
+            onFileChange={(file) => handleFileChange("deg", file)}
+          />
 
           <div className="flex justify-end pt-4">
             <Button
