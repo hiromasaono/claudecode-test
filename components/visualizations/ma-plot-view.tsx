@@ -1,51 +1,97 @@
 "use client";
 
+import { useMemo } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Download, Settings2 } from "lucide-react";
+import { Download } from "lucide-react";
 import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, Cell } from "recharts";
+import { useData } from "@/contexts/data-context";
 
-export default function MAPlotView() {
-  // Generate mock data for MA plot
-  const generateMockData = () => {
-    const genes = ["TP53", "BRCA1", "MYC", "EGFR", "KRAS", "PTEN", "AKT1", "PIK3CA", "NRAS", "BRAF",
-                   "CDK4", "CCND1", "RB1", "CDKN2A", "MDM2", "ATM", "CHEK2", "NBN", "RAD51", "BRCA2"];
+interface MAPlotViewProps {
+  searchQuery?: string;
+}
 
-    return genes.map((gene) => {
-      const avgExpression = Math.random() * 15; // 0 to 15 (log2 scale)
-      const log2FC = (Math.random() * 8 - 4); // -4 to 4
-      const pValue = Math.random();
+export default function MAPlotView({ searchQuery = "" }: MAPlotViewProps) {
+  const { data } = useData();
 
-      let significance = "NS"; // Not Significant
-      if (Math.abs(log2FC) > 1 && pValue < 0.05) {
+  const processedData = useMemo(() => {
+    if (data.degData.length === 0) return [];
+
+    const maData = data.degData.map((row) => {
+      const avgExpression = row.baseMean > 0 ? Math.log2(row.baseMean) : 0;
+      const log2FC = row.log2FoldChange;
+
+      let significance = "NS";
+      if (Math.abs(log2FC) > 1 && row.padj < 0.05) {
         significance = log2FC > 0 ? "Up" : "Down";
       }
 
       return {
-        gene,
+        gene: row.gene,
         avgExpression: parseFloat(avgExpression.toFixed(2)),
         log2FC: parseFloat(log2FC.toFixed(2)),
-        pValue: parseFloat(pValue.toFixed(4)),
+        pValue: row.pvalue,
+        padj: row.padj,
         significance,
       };
     });
-  };
 
-  const data = generateMockData();
-  const upregulated = data.filter(d => d.significance === "Up").length;
-  const downregulated = data.filter(d => d.significance === "Down").length;
+    // Filter by search query
+    if (searchQuery) {
+      return maData.filter(item =>
+        item.gene.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+    }
+
+    return maData;
+  }, [data.degData, searchQuery]);
+
+  const upregulated = processedData.filter(d => d.significance === "Up").length;
+  const downregulated = processedData.filter(d => d.significance === "Down").length;
 
   const getColor = (significance: string) => {
     switch (significance) {
       case "Up":
-        return "#dc2626"; // red
+        return "#dc2626";
       case "Down":
-        return "#2563eb"; // blue
+        return "#2563eb";
       default:
-        return "#9ca3af"; // gray
+        return "#9ca3af";
     }
   };
+
+  const handleExport = () => {
+    const csv = [
+      ["Gene", "Avg Expression (log2)", "log2FC", "p-value", "Adj. p-value", "Significance"].join(","),
+      ...processedData.map(row =>
+        [row.gene, row.avgExpression, row.log2FC, row.pValue, row.padj, row.significance].join(",")
+      )
+    ].join("\n");
+
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "ma_plot_data.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  if (processedData.length === 0) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>MA Plot</CardTitle>
+          <CardDescription>
+            {data.degData.length === 0
+              ? "No DEG data available. Please upload a DEG results file."
+              : `No genes match the search query "${searchQuery}"`}
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
 
   return (
     <Card>
@@ -55,14 +101,11 @@ export default function MAPlotView() {
             <CardTitle>MA Plot</CardTitle>
             <CardDescription>
               Mean expression vs log2 fold change across all genes
+              {searchQuery && ` (filtered by "${searchQuery}")`}
             </CardDescription>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" size="sm">
-              <Settings2 className="h-4 w-4 mr-2" />
-              Configure
-            </Button>
-            <Button variant="outline" size="sm">
+            <Button variant="outline" size="sm" onClick={handleExport}>
               <Download className="h-4 w-4 mr-2" />
               Export
             </Button>
@@ -77,6 +120,7 @@ export default function MAPlotView() {
             <Badge variant="outline">p-value &lt; 0.05</Badge>
             <Badge variant="destructive">{upregulated} Upregulated</Badge>
             <Badge className="bg-blue-600">{downregulated} Downregulated</Badge>
+            {searchQuery && <Badge variant="secondary">Showing {processedData.length} genes</Badge>}
           </div>
 
           {/* MA Plot */}
@@ -89,7 +133,7 @@ export default function MAPlotView() {
                   dataKey="avgExpression"
                   name="Average Expression"
                   label={{ value: "Average Expression (log2)", position: "insideBottom", offset: -10 }}
-                  domain={[0, 16]}
+                  domain={[0, "auto"]}
                 />
                 <YAxis
                   type="number"
@@ -108,7 +152,8 @@ export default function MAPlotView() {
                           <p className="font-semibold">{data.gene}</p>
                           <p className="text-sm">Avg Expression: {data.avgExpression}</p>
                           <p className="text-sm">log2FC: {data.log2FC}</p>
-                          <p className="text-sm">p-value: {data.pValue}</p>
+                          <p className="text-sm">p-value: {data.pValue.toExponential(2)}</p>
+                          <p className="text-sm">adj. p-value: {data.padj.toExponential(2)}</p>
                           <p className="text-sm">
                             Status: <span className={
                               data.significance === "Up" ? "text-red-600 font-semibold" :
@@ -125,8 +170,8 @@ export default function MAPlotView() {
                 <ReferenceLine y={0} stroke="#666" strokeDasharray="3 3" strokeWidth={2} />
                 <ReferenceLine y={1} stroke="#666" strokeDasharray="3 3" />
                 <ReferenceLine y={-1} stroke="#666" strokeDasharray="3 3" />
-                <Scatter name="Genes" data={data}>
-                  {data.map((entry, index) => (
+                <Scatter name="Genes" data={processedData}>
+                  {processedData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={getColor(entry.significance)} />
                   ))}
                 </Scatter>
@@ -153,7 +198,7 @@ export default function MAPlotView() {
           {/* Statistics */}
           <div className="grid grid-cols-4 gap-4 pt-4 border-t">
             <div className="text-center">
-              <div className="text-2xl font-bold">{data.length}</div>
+              <div className="text-2xl font-bold">{processedData.length}</div>
               <div className="text-sm text-muted-foreground">Total Genes</div>
             </div>
             <div className="text-center">
@@ -165,7 +210,7 @@ export default function MAPlotView() {
               <div className="text-sm text-muted-foreground">Downregulated</div>
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold">{data.length - upregulated - downregulated}</div>
+              <div className="text-2xl font-bold">{processedData.length - upregulated - downregulated}</div>
               <div className="text-sm text-muted-foreground">Not Significant</div>
             </div>
           </div>

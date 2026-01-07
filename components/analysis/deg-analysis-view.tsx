@@ -88,6 +88,23 @@ export default function DEGAnalysisView({ searchQuery = "" }: DEGAnalysisViewPro
   const upregulated = processedData.filter(d => d.status === "Upregulated").length;
   const downregulated = processedData.filter(d => d.status === "Downregulated").length;
 
+  const handleExport = () => {
+    const csv = [
+      ["Gene", "Base Mean", "log2 FC", "LFC SE", "p-value", "Adj. p-value", "Status"].join(","),
+      ...filteredAndSortedData.map(row =>
+        [row.gene, row.baseMean, row.log2FC, row.lfcSE, row.pValue, row.padj, row.status].join(",")
+      )
+    ].join("\n");
+
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "deg_analysis_results.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   if (processedData.length === 0) {
     return (
       <Card>
@@ -110,7 +127,7 @@ export default function DEGAnalysisView({ searchQuery = "" }: DEGAnalysisViewPro
             </CardDescription>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" size="sm">
+            <Button variant="outline" size="sm" onClick={handleExport}>
               <Download className="h-4 w-4 mr-2" />
               Export CSV
             </Button>

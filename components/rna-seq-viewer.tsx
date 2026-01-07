@@ -55,16 +55,11 @@ export default function RNASeqViewer() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="flex gap-4">
-                  <Input
-                    placeholder="Search genes (e.g., TP53, BRCA1)..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="flex-1"
-                  />
-                  <Button variant="outline">Advanced Filters</Button>
-                  <Button>Apply</Button>
-                </div>
+                <Input
+                  placeholder="Search genes (e.g., TP53, BRCA1)..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
               </CardContent>
             </Card>
 
@@ -84,11 +79,11 @@ export default function RNASeqViewer() {
               </TabsContent>
 
               <TabsContent value="volcano" className="mt-6">
-                <VolcanoPlotView />
+                <VolcanoPlotView searchQuery={searchQuery} />
               </TabsContent>
 
               <TabsContent value="maplot" className="mt-6">
-                <MAPlotView />
+                <MAPlotView searchQuery={searchQuery} />
               </TabsContent>
 
               <TabsContent value="deg" className="mt-6">
