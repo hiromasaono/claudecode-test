@@ -13,9 +13,10 @@ import MAPlotView from "@/components/visualizations/ma-plot-view";
 import DEGAnalysisView from "@/components/analysis/deg-analysis-view";
 import GOAnalysisView from "@/components/analysis/go-analysis-view";
 import PCAView from "@/components/analysis/pca-view";
+import { useData } from "@/contexts/data-context";
 
 export default function RNASeqViewer() {
-  const [dataUploaded, setDataUploaded] = useState(false);
+  const { hasData } = useData();
   const [searchQuery, setSearchQuery] = useState("");
 
   return (
@@ -31,8 +32,8 @@ export default function RNASeqViewer() {
               </p>
             </div>
             <div className="flex items-center gap-4">
-              <Badge variant={dataUploaded ? "default" : "secondary"}>
-                {dataUploaded ? "Data Loaded" : "No Data"}
+              <Badge variant={hasData ? "default" : "secondary"}>
+                {hasData ? "Data Loaded" : "No Data"}
               </Badge>
             </div>
           </div>
@@ -41,8 +42,8 @@ export default function RNASeqViewer() {
 
       {/* Main Content */}
       <main className="container mx-auto px-4 py-8">
-        {!dataUploaded ? (
-          <DataUpload onDataUploaded={() => setDataUploaded(true)} />
+        {!hasData ? (
+          <DataUpload onDataUploaded={() => {}} />
         ) : (
           <div className="space-y-6">
             {/* Search and Filter Bar */}
@@ -91,7 +92,7 @@ export default function RNASeqViewer() {
               </TabsContent>
 
               <TabsContent value="deg" className="mt-6">
-                <DEGAnalysisView />
+                <DEGAnalysisView searchQuery={searchQuery} />
               </TabsContent>
 
               <TabsContent value="go" className="mt-6">

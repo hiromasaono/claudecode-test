@@ -1,0 +1,7 @@
+sample,condition,replicate,batch
+Control_1,Control,1,Batch1
+Control_2,Control,2,Batch1
+Control_3,Control,3,Batch2
+Treatment_1,Treatment,1,Batch1
+Treatment_2,Treatment,2,Batch2
+Treatment_3,Treatment,3,Batch2

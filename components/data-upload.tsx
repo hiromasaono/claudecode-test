@@ -3,7 +3,10 @@
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Upload, FileText, CheckCircle2 } from "lucide-react";
+import { Upload, FileText, CheckCircle2, Download } from "lucide-react";
+import Papa from "papaparse";
+import { useData } from "@/contexts/data-context";
+import { DEGData, CountData, MetadataRow } from "@/lib/types/data";
 
 interface DataUploadProps {
   onDataUploaded: () => void;
@@ -15,6 +18,8 @@ export default function DataUpload({ onDataUploaded }: DataUploadProps) {
     metadata?: File;
     deg?: File;
   }>({});
+  const [loading, setLoading] = useState(false);
+  const { setDEGData, setCountData, setMetadata } = useData();
 
   const handleFileChange = (type: keyof typeof files, file: File | null) => {
     if (file) {
@@ -22,10 +27,97 @@ export default function DataUpload({ onDataUploaded }: DataUploadProps) {
     }
   };
 
-  const handleUpload = () => {
-    // Mock upload - in production, this would parse and process the files
-    if (files.counts || files.deg) {
+  const parseDEGFile = (file: File): Promise<DEGData[]> => {
+    return new Promise((resolve, reject) => {
+      Papa.parse(file, {
+        header: true,
+        dynamicTyping: true,
+        complete: (results) => {
+          const data = results.data as any[];
+          const degData: DEGData[] = data
+            .filter((row) => row.gene)
+            .map((row) => ({
+              gene: row.gene,
+              baseMean: parseFloat(row.baseMean) || 0,
+              log2FoldChange: parseFloat(row.log2FoldChange) || 0,
+              lfcSE: parseFloat(row.lfcSE) || 0,
+              pvalue: parseFloat(row.pvalue) || 0,
+              padj: parseFloat(row.padj) || 0,
+            }));
+          resolve(degData);
+        },
+        error: (error) => reject(error),
+      });
+    });
+  };
+
+  const parseCountFile = (file: File): Promise<CountData[]> => {
+    return new Promise((resolve, reject) => {
+      Papa.parse(file, {
+        header: true,
+        dynamicTyping: true,
+        complete: (results) => {
+          const data = results.data as any[];
+          const countData: CountData[] = data
+            .filter((row) => row.gene)
+            .map((row) => {
+              const { gene, ...samples } = row;
+              return { gene, samples };
+            });
+          resolve(countData);
+        },
+        error: (error) => reject(error),
+      });
+    });
+  };
+
+  const parseMetadataFile = (file: File): Promise<MetadataRow[]> => {
+    return new Promise((resolve, reject) => {
+      Papa.parse(file, {
+        header: true,
+        complete: (results) => {
+          const data = results.data as any[];
+          const metadata: MetadataRow[] = data
+            .filter((row) => row.sample)
+            .map((row) => ({
+              sample: row.sample,
+              condition: row.condition || "",
+              replicate: row.replicate || "",
+              batch: row.batch || "",
+            }));
+          resolve(metadata);
+        },
+        error: (error) => reject(error),
+      });
+    });
+  };
+
+  const handleUpload = async () => {
+    if (!files.counts && !files.deg) return;
+
+    setLoading(true);
+    try {
+      if (files.deg) {
+        const degData = await parseDEGFile(files.deg);
+        setDEGData(degData);
+      }
+
+      if (files.counts) {
+        const countData = await parseCountFile(files.counts);
+        setCountData(countData);
+      }
+
+      if (files.metadata) {
+        const metadata = await parseMetadataFile(files.metadata);
+        setMetadata(metadata);
+      }
+
       onDataUploaded();
+    } catch (error) {
+      console.error("Error parsing files:", error);
+      alert("Error parsing files. Please check the file format.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -153,11 +245,49 @@ export default function DataUpload({ onDataUploaded }: DataUploadProps) {
           <div className="flex justify-end pt-4">
             <Button
               onClick={handleUpload}
-              disabled={!files.counts && !files.deg}
+              disabled={(!files.counts && !files.deg) || loading}
               size="lg"
             >
-              Load Data & Start Analysis
+              {loading ? "Processing..." : "Load Data & Start Analysis"}
             </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Sample Data Card */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Try with Sample Data</CardTitle>
+          <CardDescription>
+            Download sample files to test the viewer
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <a
+              href="/sample-data/deg_results.csv"
+              download
+              className="flex items-center justify-center gap-2 p-4 border rounded-lg hover:bg-muted transition-colors"
+            >
+              <Download className="h-4 w-4" />
+              <span className="text-sm font-medium">DEG Results</span>
+            </a>
+            <a
+              href="/sample-data/count_matrix.csv"
+              download
+              className="flex items-center justify-center gap-2 p-4 border rounded-lg hover:bg-muted transition-colors"
+            >
+              <Download className="h-4 w-4" />
+              <span className="text-sm font-medium">Count Matrix</span>
+            </a>
+            <a
+              href="/sample-data/metadata.csv"
+              download
+              className="flex items-center justify-center gap-2 p-4 border rounded-lg hover:bg-muted transition-colors"
+            >
+              <Download className="h-4 w-4" />
+              <span className="text-sm font-medium">Metadata</span>
+            </a>
           </div>
         </CardContent>
       </Card>

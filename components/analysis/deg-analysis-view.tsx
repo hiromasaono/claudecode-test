@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Download, ArrowUpDown, Search } from "lucide-react";
+import { useData } from "@/contexts/data-context";
 
 interface DEGData {
   gene: string;
@@ -17,43 +18,36 @@ interface DEGData {
   status: string;
 }
 
-export default function DEGAnalysisView() {
+interface DEGAnalysisViewProps {
+  searchQuery?: string;
+}
+
+export default function DEGAnalysisView({ searchQuery = "" }: DEGAnalysisViewProps) {
+  const { data } = useData();
   const [searchTerm, setSearchTerm] = useState("");
   const [sortConfig, setSortConfig] = useState<{ key: keyof DEGData; direction: "asc" | "desc" } | null>(null);
 
-  // Generate mock DEG data
-  const generateMockDEGData = (): DEGData[] => {
-    const genes = [
-      "TP53", "BRCA1", "MYC", "EGFR", "KRAS", "PTEN", "AKT1", "PIK3CA", "NRAS", "BRAF",
-      "CDK4", "CCND1", "RB1", "CDKN2A", "MDM2", "ATM", "CHEK2", "NBN", "RAD51", "BRCA2",
-      "GAPDH", "ACTB", "TUBB", "HSP90AA1", "ALB"
-    ];
+  // Process DEG data from context
+  const processedData = useMemo(() => {
+    if (data.degData.length === 0) return [];
 
-    return genes.map((gene) => {
-      const baseMean = Math.random() * 10000;
-      const log2FC = Math.random() * 8 - 4;
-      const lfcSE = Math.random() * 0.5;
-      const pValue = Math.random();
-      const padj = pValue * (1 + Math.random());
-
+    return data.degData.map((row) => {
       let status = "Not Significant";
-      if (Math.abs(log2FC) > 1 && padj < 0.05) {
-        status = log2FC > 0 ? "Upregulated" : "Downregulated";
+      if (Math.abs(row.log2FoldChange) > 1 && row.padj < 0.05) {
+        status = row.log2FoldChange > 0 ? "Upregulated" : "Downregulated";
       }
 
       return {
-        gene,
-        baseMean: parseFloat(baseMean.toFixed(2)),
-        log2FC: parseFloat(log2FC.toFixed(3)),
-        lfcSE: parseFloat(lfcSE.toFixed(3)),
-        pValue: parseFloat(pValue.toFixed(6)),
-        padj: parseFloat(padj.toFixed(6)),
+        gene: row.gene,
+        baseMean: row.baseMean,
+        log2FC: row.log2FoldChange,
+        lfcSE: row.lfcSE,
+        pValue: row.pvalue,
+        padj: row.padj,
         status,
       };
     });
-  };
-
-  const [data] = useState<DEGData[]>(generateMockDEGData());
+  }, [data.degData]);
 
   const handleSort = (key: keyof DEGData) => {
     let direction: "asc" | "desc" = "asc";
@@ -63,9 +57,10 @@ export default function DEGAnalysisView() {
     setSortConfig({ key, direction });
   };
 
-  const filteredAndSortedData = () => {
-    let filtered = data.filter((item) =>
-      item.gene.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredAndSortedData = useMemo(() => {
+    const query = searchQuery || searchTerm;
+    let filtered = processedData.filter((item) =>
+      item.gene.toLowerCase().includes(query.toLowerCase())
     );
 
     if (sortConfig) {
@@ -88,11 +83,21 @@ export default function DEGAnalysisView() {
     }
 
     return filtered;
-  };
+  }, [processedData, searchQuery, searchTerm, sortConfig]);
 
-  const displayData = filteredAndSortedData();
-  const upregulated = data.filter(d => d.status === "Upregulated").length;
-  const downregulated = data.filter(d => d.status === "Downregulated").length;
+  const upregulated = processedData.filter(d => d.status === "Upregulated").length;
+  const downregulated = processedData.filter(d => d.status === "Downregulated").length;
+
+  if (processedData.length === 0) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Differential Expression Gene Analysis</CardTitle>
+          <CardDescription>No DEG data available. Please upload a DEG results file.</CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
 
   return (
     <Card>
@@ -116,7 +121,7 @@ export default function DEGAnalysisView() {
         <div className="space-y-4">
           {/* Summary Statistics */}
           <div className="flex gap-4">
-            <Badge variant="outline">{data.length} Total Genes</Badge>
+            <Badge variant="outline">{processedData.length} Total Genes</Badge>
             <Badge variant="destructive">{upregulated} Upregulated</Badge>
             <Badge className="bg-blue-600">{downregulated} Downregulated</Badge>
           </div>
@@ -199,7 +204,7 @@ export default function DEGAnalysisView() {
                   </tr>
                 </thead>
                 <tbody>
-                  {displayData.map((row, idx) => (
+                  {filteredAndSortedData.map((row, idx) => (
                     <tr
                       key={idx}
                       className="border-t hover:bg-muted/50 transition-colors"
@@ -237,8 +242,8 @@ export default function DEGAnalysisView() {
 
           {/* Results Info */}
           <div className="text-sm text-muted-foreground">
-            Showing {displayData.length} of {data.length} genes
-            {searchTerm && ` (filtered by "${searchTerm}")`}
+            Showing {filteredAndSortedData.length} of {processedData.length} genes
+            {(searchQuery || searchTerm) && ` (filtered by "${searchQuery || searchTerm}")`}
           </div>
         </div>
       </CardContent>
