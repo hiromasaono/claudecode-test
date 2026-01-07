@@ -60,7 +60,7 @@ A comprehensive web-based platform for visualizing and analyzing RNA sequencing 
 1. Clone the repository:
 ```bash
 git clone <repository-url>
-cd claudecode-test
+cd RNA-seq-DataViewer
 ```
 
 2. Install dependencies:
