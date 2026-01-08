@@ -3,7 +3,7 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches:
-      - main
+      - claude/refactor-complex-mk3qhwkt6muvl5n9-TgnCW
   workflow_dispatch:
 
 permissions:
