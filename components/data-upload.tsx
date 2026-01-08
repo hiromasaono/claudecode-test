@@ -8,6 +8,9 @@ import Papa from "papaparse";
 import { useData } from "@/contexts/data-context";
 import { DEGData, CountData, MetadataRow } from "@/lib/types/data";
 
+// Get basePath for GitHub Pages deployment
+const basePath = process.env.NODE_ENV === 'production' ? '/claudecode-test' : '';
+
 interface DataUploadProps {
   onDataUploaded: () => void;
 }
@@ -234,7 +237,7 @@ export default function DataUpload({ onDataUploaded }: DataUploadProps) {
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <a
-              href="/sample-data/deg_results.csv"
+              href={`${basePath}/sample-data/deg_results.csv`}
               download
               className="flex items-center justify-center gap-2 p-4 border rounded-lg hover:bg-muted transition-colors"
             >
@@ -242,7 +245,7 @@ export default function DataUpload({ onDataUploaded }: DataUploadProps) {
               <span className="text-sm font-medium">DEG Results</span>
             </a>
             <a
-              href="/sample-data/count_matrix.csv"
+              href={`${basePath}/sample-data/count_matrix.csv`}
               download
               className="flex items-center justify-center gap-2 p-4 border rounded-lg hover:bg-muted transition-colors"
             >
@@ -250,7 +253,7 @@ export default function DataUpload({ onDataUploaded }: DataUploadProps) {
               <span className="text-sm font-medium">Count Matrix</span>
             </a>
             <a
-              href="/sample-data/metadata.csv"
+              href={`${basePath}/sample-data/metadata.csv`}
               download
               className="flex items-center justify-center gap-2 p-4 border rounded-lg hover:bg-muted transition-colors"
             >
