@@ -34,6 +34,15 @@ jobs:
       - name: Build with Next.js
         run: npm run build
 
+      - name: Verify build output
+        run: |
+          echo "Checking build output directory..."
+          ls -la out/
+          echo "Verifying index.html exists..."
+          test -f out/index.html && echo "✓ index.html found" || echo "✗ index.html missing"
+          echo "Verifying .nojekyll exists..."
+          test -f out/.nojekyll && echo "✓ .nojekyll found" || echo "✗ .nojekyll missing"
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
@@ -49,3 +58,8 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Deployment Summary
+        run: |
+          echo "🎉 Deployment completed successfully!"
+          echo "📍 Site URL: ${{ steps.deployment.outputs.page_url }}"

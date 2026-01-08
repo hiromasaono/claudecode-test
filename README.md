@@ -2,6 +2,33 @@
 
 A comprehensive web-based platform for visualizing and analyzing RNA sequencing data, built with Next.js 16 and modern web technologies.
 
+## 🌐 Live Demo
+
+**GitHub Pages**: https://hiromasaono.github.io/claudecode-test/
+
+## 🚀 GitHub Pages Deployment
+
+This project is automatically deployed to GitHub Pages using GitHub Actions.
+
+### Initial Setup (Required Once)
+
+To enable automatic deployment, configure GitHub Pages in your repository:
+
+1. Go to your repository on GitHub
+2. Navigate to **Settings** → **Pages** (in the left sidebar)
+3. Under "Build and deployment":
+   - **Source**: Select **GitHub Actions** (not "Deploy from a branch")
+4. Save the changes
+
+Once configured, pushes to the deployment branch will automatically trigger a build and deployment.
+
+### Deployment Workflow
+
+- **Auto-deploy**: Triggered on push to `claude/refactor-complex-mk3qhwkt6muvl5n9-TgnCW` branch
+- **Manual deploy**: Available via Actions tab → "Deploy to GitHub Pages" → "Run workflow"
+- **Build status**: Check the Actions tab to monitor deployment progress
+- **Live in**: ~2-3 minutes after successful deployment
+
 ## Features
 
 ### Data Management
